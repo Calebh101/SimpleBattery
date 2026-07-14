@@ -7,26 +7,28 @@
 
 import SwiftUI
 import SwiftData
+import IOKit.ps
+
+let version = "1.0.0A"
+var powerSourceRunLoopSource: CFRunLoopSource?
 
 @main
 struct SimpleBatteryApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    @ObservedObject var battery = BatteryMonitor.shared
+    
+    @AppStorage("percentSign") var showPercentSign = true
 
     var body: some Scene {
-        WindowGroup {
+        MenuBarExtra {
             ContentView()
+                .frame(width: ContentView.width, height: ContentView.height)
+        } label: {
+            if let percent = battery.percentage {
+                Text("\(percent)\(showPercentSign ? "%" : "")")
+            } else {
+                Image(systemName: "")
+            }
         }
-        .modelContainer(sharedModelContainer)
+        .menuBarExtraStyle(.window)
     }
 }

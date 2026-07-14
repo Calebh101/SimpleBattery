@@ -7,53 +7,41 @@
 
 import SwiftUI
 import SwiftData
+import ServiceManagement
 
 struct ContentView: View {
+    static let width = 150.0
+    static let height = 140.0
+
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @AppStorage("percentSign") var showPercentSign = true
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+        VStack {
+            Toggle("Show % symbol", isOn: $showPercentSign)
+            Toggle("Launch at login", isOn: $launchAtLogin)
+                .onChange(of: launchAtLogin) { old, new in
+                    do {
+                        if new {
+                            try SMAppService.mainApp.register()
+                        } else {
+                            try SMAppService.mainApp.unregister()
+                        }
+                    } catch {
+                        print("Failed: \(error)")
                     }
                 }
-                .onDelete(perform: deleteItems)
+            Spacer().frame(height: 10)
+            Button("Quit") {
+                NSApplication.shared.terminate(nil)
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-            .toolbar {
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
+            Spacer().frame(height: 15)
+            Text("SimpleBattery V. \(version)").font(.system(.footnote))
         }
     }
 }
 
 #Preview {
-    ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+    ContentView().frame(width: ContentView.width, height: ContentView.height)
 }
